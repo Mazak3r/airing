@@ -58,9 +58,9 @@ prod = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/G-A-S-UNIVERSE/airing"
-Repository = "https://github.com/G-A-S-UNIVERSE/airing"
-Issues = "https://github.com/G-A-S-UNIVERSE/airing/issues"
+Homepage = "https://github.com/airing-labs/airing"
+Repository = "https://github.com/airing-labs/airing"
+Issues = "https://github.com/airing-labs/airing/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]

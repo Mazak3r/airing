@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688.svg)](https://fastapi.tiangolo.com/)
-[![CI](https://github.com/G-A-S-UNIVERSE/airing/actions/workflows/ci.yml/badge.svg)](https://github.com/G-A-S-UNIVERSE/airing/actions/workflows/ci.yml)
+[![CI](https://github.com/airing-labs/airing/actions/workflows/ci.yml/badge.svg)](https://github.com/airing-labs/airing/actions/workflows/ci.yml)
 [![code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![lint: ruff](https://img.shields.io/badge/lint-ruff-red.svg)](https://github.com/astral-sh/ruff)
 [![security: HMAC + injection guard](https://img.shields.io/badge/security-HMAC%20%2B%20injection%20guard-orange.svg)](src/core/security.py)
@@ -84,7 +84,7 @@ Three problems AiRing solves:
 
 ```bash
 # 1. Clone
-git clone https://github.com/G-A-S-UNIVERSE/airing.git
+git clone https://github.com/airing-labs/airing.git
 cd airing
 
 # 2. Configure
@@ -209,9 +209,9 @@ airing/
 
 | Repository | Description |
 |---|---|
-| **[G-A-S-UNIVERSE/airing-go](https://github.com/G-A-S-UNIVERSE/airing-go)** | Go-native v2 successor (static binary, Zabbix/LibreNMS/Akvorado enrichment, OLT fleet) |
-| **[gas-gatrapurna/fiberdoctor](https://github.com/gas-gatrapurna/fiberdoctor)** | Zero-dependency Go OLT CLI diagnostics & optical triage toolkit |
-| **[gas-gatrapurna/fiber-route-kml](https://github.com/gas-gatrapurna/fiber-route-kml)** | FTTx optical route KML/KMZ generator & 1310/1550 nm link budget tool |
+| **[airing-labs/airing-go](https://github.com/airing-labs/airing-go)** | Go-native v2 successor (static binary, Zabbix/LibreNMS/Akvorado enrichment, OLT fleet) |
+| **[airing-labs/fiberdoctor](https://github.com/airing-labs/fiberdoctor)** | Zero-dependency Go OLT CLI diagnostics & optical triage toolkit |
+| **[airing-labs/fiber-route-kml](https://github.com/airing-labs/fiber-route-kml)** | FTTx optical route KML/KMZ generator & 1310/1550 nm link budget tool |
 
 ## License
 
