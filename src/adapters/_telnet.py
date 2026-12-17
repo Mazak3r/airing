@@ -23,7 +23,7 @@ No credentials are stored here. The adapter supplies them from config.
 from __future__ import annotations
 
 import asyncio
-from typing import Iterable, Sequence
+from collections.abc import Iterable, Sequence
 
 # Default paging markers across vendors we know about.
 DEFAULT_PAGING_MARKERS: tuple[str, ...] = (
@@ -55,7 +55,7 @@ class TelnetSession:
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
 
-    async def __aenter__(self) -> "TelnetSession":
+    async def __aenter__(self) -> TelnetSession:
         await self.connect()
         return self
 
@@ -65,9 +65,7 @@ class TelnetSession:
     # ---- lifecycle -------------------------------------------------
 
     async def connect(self) -> None:
-        self._reader, self._writer = await asyncio.open_connection(
-            self.host, self.port
-        )
+        self._reader, self._writer = await asyncio.open_connection(self.host, self.port)
 
     async def close(self) -> None:
         if self._writer is not None:
@@ -102,14 +100,12 @@ class TelnetSession:
         while True:
             remaining = deadline - asyncio.get_event_loop().time()
             if remaining <= 0:
-                raise asyncio.TimeoutError(
+                raise TimeoutError(
                     f"read_until({markers!r}) timed out after {timeout or self.timeout}s"
                 )
             try:
-                chunk = await asyncio.wait_for(
-                    self._reader.read(4096), timeout=remaining
-                )
-            except asyncio.TimeoutError:
+                chunk = await asyncio.wait_for(self._reader.read(4096), timeout=remaining)
+            except TimeoutError:
                 raise
             if not chunk:
                 break

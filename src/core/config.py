@@ -82,26 +82,18 @@ class Settings(BaseSettings):
     )
 
     @model_validator(mode="after")
-    def _reject_placeholder_secrets_in_prod(self) -> "Settings":
+    def _reject_placeholder_secrets_in_prod(self) -> Settings:
         """Fail loudly if running in production with placeholder secrets."""
         if not self.is_production:
             return self
         if self.SECRET_KEY.startswith("change-me"):
-            raise ValueError(
-                "SECRET_KEY must be set to a real value when APP_ENV=production"
-            )
+            raise ValueError("SECRET_KEY must be set to a real value when APP_ENV=production")
         if self.TELNET_PASSWORD == "changeme":
-            raise ValueError(
-                "TELNET_PASSWORD must be set when APP_ENV=production"
-            )
+            raise ValueError("TELNET_PASSWORD must be set when APP_ENV=production")
         if self.CMS_API_TOKEN == "changeme":
-            raise ValueError(
-                "CMS_API_TOKEN must be set when APP_ENV=production"
-            )
+            raise ValueError("CMS_API_TOKEN must be set when APP_ENV=production")
         if self.SMARTOLT_API_KEY == "changeme":
-            raise ValueError(
-                "SMARTOLT_API_KEY must be set when APP_ENV=production"
-            )
+            raise ValueError("SMARTOLT_API_KEY must be set when APP_ENV=production")
         return self
 
     @property

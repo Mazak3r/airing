@@ -16,17 +16,14 @@ Key ZTE C320 MIB references (production):
 
 from __future__ import annotations
 
-import asyncio
-
 import logging
 
-from src.adapters.base import BaseOLTAdapter, OLTDevice, ONUDevice
 from src.adapters._telnet import TelnetSession
+from src.adapters.base import BaseOLTAdapter, OLTDevice, ONUDevice
 from src.adapters.zte_parsers import (
-    parse_onu_states,
-    parse_onu_rx_power,
     extract_detail_info,
-    parse_bulk_detail_info,
+    parse_onu_rx_power,
+    parse_onu_states,
 )
 
 logger = logging.getLogger(__name__)
@@ -36,11 +33,11 @@ class ZteC320Adapter(BaseOLTAdapter):
     """Adapter for ZTE C320 OLT (CLI over Telnet).
 
     Methods implemented against real hardware:
+      - list_onus()        : enumerates ONUs & serial -> CLI-ID cache via CLI
       - get_onu_signal()   : queries downstream Rx power via CLI
 
-    Methods still mocked (return static data):
+    Methods still mocked / pending hardware wiring:
       - list_olts()
-      - list_onus()
       - reboot_onu()
 
     Set `offline=True` (default) for hermetic unit tests;
@@ -83,6 +80,7 @@ class ZteC320Adapter(BaseOLTAdapter):
         # Credentials resolve at construction time from settings by default,
         # overridable per-instance for tests / multi-tenant use.
         from src.core.config import settings as _settings
+
         self.username = username if username is not None else _settings.TELNET_USERNAME
         self.password = password if password is not None else _settings.TELNET_PASSWORD
 
@@ -114,7 +112,7 @@ class ZteC320Adapter(BaseOLTAdapter):
                 return olt
         return None
 
-    async def list_onus(self, olt_id: str, pon_port: Optional[str] = None) -> List[ONUDevice]:
+    async def list_onus(self, olt_id: str, pon_port: str | None = None) -> list[ONUDevice]:
         """List ONUs under an OLT (optionally filtered by PON port).
 
         When `offline=True` (default), returns mock data for unit tests.
@@ -156,16 +154,21 @@ class ZteC320Adapter(BaseOLTAdapter):
         raw = pon_port or "gpon-olt_1/1/1"
         # Extract the "1/1/1" portion
         import re as _re
+
         m = _re.search(r"(\d+/\d+/\d+)", raw)
         board_port = m.group(1) if m else "1/1/1"
 
         state_arg = f"gpon-olt_{board_port}"
 
         async with TelnetSession(
-            self.host, self.port, paging_char=" ", paging_markers=("--More--",),
+            self.host,
+            self.port,
+            paging_char=" ",
+            paging_markers=("--More--",),
         ) as session:
             await session.login(
-                self.username, self.password,
+                self.username,
+                self.password,
                 username_prompt_markers=("Username:", "login:"),
                 password_prompt_markers=("Password:",),
                 post_login_markers=(self.prompt_marker,),
@@ -178,7 +181,7 @@ class ZteC320Adapter(BaseOLTAdapter):
             _grouped, working = parse_onu_states(state_out, onu_type="gpon")
 
             # Per-ONU detail query. Each response parses to one record.
-            onus: List[ONUDevice] = []
+            onus: list[ONUDevice] = []
             for idx, onu_idx in enumerate(working, start=1):
                 onu_iface = f"gpon-onu_{board_port}:{onu_idx}"
                 try:
@@ -186,7 +189,7 @@ class ZteC320Adapter(BaseOLTAdapter):
                         f"show gpon onu detail-info {onu_iface}",
                         prompt_markers=(self.prompt_marker,),
                     )
-                except (asyncio.TimeoutError, ConnectionError):
+                except (TimeoutError, ConnectionError):
                     # Network-level failure for this ONU — skip it, keep the rest.
                     # Do NOT use bare `except Exception` here: it would hide
                     # code bugs (NameError, AttributeError, etc.) as "no ONUs".
@@ -196,24 +199,27 @@ class ZteC320Adapter(BaseOLTAdapter):
                 serial = info["serial"]
                 if serial != "N/A":
                     self._serial_to_cli[serial] = f"{board_port}:{onu_idx}"
-                onus.append(ONUDevice(
-                    id=f"zte-{serial}",
-                    olt_id=olt_id,
-                    pon_port=state_arg,
-                    onu_index=int(onu_idx) if onu_idx.isdigit() else idx,
-                    serial_number=serial,
-                    status="online" if info["status"] == "Online" else "offline",
-                    rx_power_dbm=None,
-                    tx_power_dbm=None,
-                    distance_m=None,
-                    extra={
-                        "name": info["name"],
-                        "uptime": info["uptime"],
-                        "downtime_cause": info["downtime_cause"],
-                    },
-                ))
+                onus.append(
+                    ONUDevice(
+                        id=f"zte-{serial}",
+                        olt_id=olt_id,
+                        pon_port=state_arg,
+                        onu_index=int(onu_idx) if onu_idx.isdigit() else idx,
+                        serial_number=serial,
+                        status="online" if info["status"] == "Online" else "offline",
+                        rx_power_dbm=None,
+                        tx_power_dbm=None,
+                        distance_m=None,
+                        extra={
+                            "name": info["name"],
+                            "uptime": info["uptime"],
+                            "downtime_cause": info["downtime_cause"],
+                        },
+                    )
+                )
         return onus
-    async def get_onu_signal(self, olt_id: str, serial: str) -> Optional[Dict[str, float]]:
+
+    async def get_onu_signal(self, olt_id: str, serial: str) -> dict[str, float] | None:
         """Query downstream Rx power via CLI (`show pon power attenuation`).
 
         `serial` may be either a hardware serial (e.g. "ZTEG-0000A1B2") or
@@ -253,36 +259,6 @@ class ZteC320Adapter(BaseOLTAdapter):
         if rx is None:
             return None
         return {"rx_power_dbm": rx, "tx_power_dbm": 2.1}
-    async def list_onus(self, olt_id: str, pon_port: str | None = None) -> list[ONUDevice]:
-        """Walk `ZTE-OLT-PON-MIB::onuTable` and decode entries."""
-        return [
-            ONUDevice(
-                id="zte-onu-1",
-                olt_id=olt_id,
-                pon_port=pon_port or "0/1/1",
-                onu_index=1,
-                serial_number="ZTEG-0000A1B2",
-                status="online",
-                rx_power_dbm=-22.5,
-                tx_power_dbm=2.1,
-                distance_m=850,
-            ),
-            ONUDevice(
-                id="zte-onu-2",
-                olt_id=olt_id,
-                pon_port=pon_port or "0/1/1",
-                onu_index=2,
-                serial_number="ZTEG-0000A1B3",
-                status="offline",
-                rx_power_dbm=None,
-                tx_power_dbm=None,
-                distance_m=None,
-            ),
-        ]
-
-    async def get_onu_signal(self, olt_id: str, serial: str) -> dict[str, float] | None:
-        """SNMP GET on `onuRxOpticalPower` and `onuTxOpticalPower`."""
-        return {"rx_power_dbm": -22.5, "tx_power_dbm": 2.1}
 
     async def reboot_onu(self, olt_id: str, pon_port: str, onu_index: int) -> bool:
         """SNMP SET on `onuAdminStatus` to `reboot(2)`.
@@ -300,5 +276,3 @@ class ZteC320Adapter(BaseOLTAdapter):
         raise NotImplementedError(
             "reboot_onu requires pysnmp SET implementation; see docstring for OID."
         )
-        logger.info(f"[zte_c320] (mock) reboot olt={olt_id} port={pon_port} onu={onu_index}")
-        return True

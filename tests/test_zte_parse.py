@@ -12,11 +12,10 @@ import re
 import pytest
 
 from src.adapters.zte_parsers import (
-    parse_onu_states,
-    parse_onu_rx_power,
     extract_detail_info,
+    parse_onu_rx_power,
+    parse_onu_states,
 )
-
 
 # --- Fixtures: recorded sample output (synthetic; same shape as real) ---
 
@@ -63,6 +62,7 @@ Authpass Time          OfflineTime               Cause
 
 # --- Tests ---
 
+
 def test_parse_onu_states_identifies_working_and_offline():
     grouped, working = parse_onu_states(SAMPLE_STATE_OUTPUT, onu_type="gpon")
     assert "1" in working
@@ -103,6 +103,7 @@ def test_extract_detail_info_offline_captures_cause():
 
 
 # --- Integration: adapter.get_onu_signal() uses Telnet when offline=False ---
+
 
 @pytest.mark.asyncio
 async def test_get_onu_signal_uses_telnet_when_offline_false(monkeypatch):
@@ -178,6 +179,7 @@ Online Duration: N/A
 
 def test_parse_bulk_detail_info_splits_records():
     from src.adapters.zte_parsers import parse_bulk_detail_info
+
     records = parse_bulk_detail_info(SAMPLE_DETAIL_INFO_BULK)
     assert len(records) == 3
     by_serial = {r["serial"]: r for r in records}
@@ -189,11 +191,13 @@ def test_parse_bulk_detail_info_splits_records():
 
 def test_parse_bulk_detail_info_handles_empty():
     from src.adapters.zte_parsers import parse_bulk_detail_info
+
     assert parse_bulk_detail_info("") == []
 
 
 def test_parse_bulk_detail_info_single_record():
     from src.adapters.zte_parsers import parse_bulk_detail_info
+
     single = """\
 OLT: 1/1/1
 ONU ID: 1
@@ -208,6 +212,7 @@ Online Duration: 1d
 
 
 # --- list_onus + serial→cli cache (C.2) ---
+
 
 @pytest.mark.asyncio
 async def test_list_onus_populates_serial_to_cli(monkeypatch, capsys):
@@ -261,9 +266,15 @@ async def test_list_onus_populates_serial_to_cli(monkeypatch, capsys):
     commands_seen = []
     responses_seen = []
 
-    async def fake_connect(self): pass
-    async def fake_close(self): pass
-    async def fake_login(self, user, pw, **kw): pass
+    async def fake_connect(self):
+        pass
+
+    async def fake_close(self):
+        pass
+
+    async def fake_login(self, user, pw, **kw):
+        pass
+
     async def fake_run(self, command, *, prompt_markers, timeout=None):
         commands_seen.append(command)
         if "onu state" in command:
@@ -285,7 +296,10 @@ async def test_list_onus_populates_serial_to_cli(monkeypatch, capsys):
     monkeypatch.setattr(zte_c320.TelnetSession, "run", fake_run)
 
     adapter = zte_c320.ZteC320Adapter(
-        host="10.42.0.11", username="u", password="p", offline=False,
+        host="10.42.0.11",
+        username="u",
+        password="p",
+        offline=False,
     )
     onus = await adapter.list_onus("olt-1", pon_port="gpon-olt_1/1/1")
 
@@ -293,7 +307,7 @@ async def test_list_onus_populates_serial_to_cli(monkeypatch, capsys):
     print(f"\n=== commands seen ({len(commands_seen)}) ===")
     for c in commands_seen:
         print(f"  {c!r}")
-    print(f"\n=== serial_to_cli cache ===")
+    print("\n=== serial_to_cli cache ===")
     print(f"  {adapter._serial_to_cli}")
     print(f"\n=== returned {len(onus)} ONUs ===")
     for o in onus:
@@ -301,8 +315,9 @@ async def test_list_onus_populates_serial_to_cli(monkeypatch, capsys):
 
     # Parser sanity — same fixture, direct call
     from src.adapters.zte_parsers import parse_onu_states
+
     _g, w = parse_onu_states(state_output, onu_type="gpon")
-    print(f"\n=== parser sanity ===")
+    print("\n=== parser sanity ===")
     print(f"  working = {w}")
 
     assert len(onus) == 3, f"expected 3, got {len(onus)}. Commands: {commands_seen}"
@@ -312,6 +327,7 @@ async def test_list_onus_populates_serial_to_cli(monkeypatch, capsys):
 async def test_list_onus_offline_returns_mock():
     """Default offline=True keeps the mock path hermetic."""
     from src.adapters.zte_c320 import ZteC320Adapter
+
     a = ZteC320Adapter()
     onus = await a.list_onus("olt-1")
     assert len(onus) == 2
@@ -339,9 +355,15 @@ ZXAN#
 """
     commands_seen = []
 
-    async def fake_connect(self): pass
-    async def fake_close(self): pass
-    async def fake_login(self, user, pw, **kw): pass
+    async def fake_connect(self):
+        pass
+
+    async def fake_close(self):
+        pass
+
+    async def fake_login(self, user, pw, **kw):
+        pass
+
     async def fake_run(self, command, *, prompt_markers, timeout=None):
         commands_seen.append(command)
         if "onu state" in command:
@@ -358,7 +380,10 @@ ZXAN#
     monkeypatch.setattr(zte_c320.TelnetSession, "run", fake_run)
 
     adapter = zte_c320.ZteC320Adapter(
-        host="10.42.0.11", username="u", password="p", offline=False,
+        host="10.42.0.11",
+        username="u",
+        password="p",
+        offline=False,
     )
     await adapter.list_onus("olt-1", pon_port="gpon-olt_1/1/1")
     assert "ZTEG-TARGET001" in adapter._serial_to_cli

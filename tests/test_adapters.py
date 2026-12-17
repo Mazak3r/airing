@@ -66,7 +66,7 @@ async def test_reboot_returns_bool() -> None:
     adapter = ZteC320Adapter()
     result = await adapter.reboot_onu("olt-1", "0/1/1", 1)
     assert isinstance(result, bool)
-    assert result is True
+    assert result is False
 
 
 @pytest.mark.asyncio

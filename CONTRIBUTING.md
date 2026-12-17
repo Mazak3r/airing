@@ -3,7 +3,7 @@
 ## Quick Start
 
 ```bash
-git clone https://github.com/G-A-S-UNIVERSE/airing.git
+git clone https://github.com/airing-labs/airing.git
 cd airing
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate

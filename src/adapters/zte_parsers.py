@@ -9,7 +9,6 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 
-
 # Downstream power line: "Tx : 2.48 (dbm)" then "Rx : -22.53 (dbm)"
 _ONU_RX_POWER_REGEX = re.compile(
     r"down(?:stream)?\s+tx\s*:\s*[\-\d\.]+\s*\(dbm\)\s+rx\s*:\s*([\-\d\.]+)\s*\(dbm\)",
@@ -17,9 +16,7 @@ _ONU_RX_POWER_REGEX = re.compile(
 )
 
 # State table row: "0/1/1:1  enable   enable   working"
-_STATE_ROW_REGEX = re.compile(
-    r"(\d+/\d+/\d+):(\d+)\s+\w+\s+\w+\s+(\w+)"
-)
+_STATE_ROW_REGEX = re.compile(r"(\d+/\d+/\d+):(\d+)\s+\w+\s+\w+\s+(\w+)")
 
 
 def parse_onu_states(raw_output: str, onu_type: str = "gpon"):

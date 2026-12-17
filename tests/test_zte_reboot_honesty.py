@@ -1,4 +1,5 @@
 import pytest
+
 from src.adapters.zte_c320 import ZteC320Adapter
 
 

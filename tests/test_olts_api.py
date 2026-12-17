@@ -1,6 +1,7 @@
 """Tests that /api/v1/olts serves data sourced via the adapter layer."""
 
 from fastapi.testclient import TestClient
+
 from src.main import app
 
 client = TestClient(app)
@@ -18,9 +19,7 @@ def test_list_olts_sources_data_from_adapter():
     body = r.json()
     assert body["total"] >= 1
     names = [item["name"] for item in body["items"]]
-    assert any("ZTE-C320-" in n for n in names), (
-        f"Expected adapter-sourced name, got: {names}"
-    )
+    assert any("ZTE-C320-" in n for n in names), f"Expected adapter-sourced name, got: {names}"
     # The hardcoded fake names must NOT appear anymore
     assert "OLT-C320-PAPUA-01" not in names
     assert "OLT-MA5800-JKT-02" not in names

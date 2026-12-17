@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688.svg)](https://fastapi.tiangolo.com/)
-[![CI](https://img.shields.io/badge/CI-lint%20%2B%20test%20%2B%20build-success-brightgreen.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/airing-labs/airing/actions/workflows/ci.yml/badge.svg)](https://github.com/airing-labs/airing/actions/workflows/ci.yml)
 [![code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![lint: ruff](https://img.shields.io/badge/lint-ruff-red.svg)](https://github.com/astral-sh/ruff)
 [![security: HMAC + injection guard](https://img.shields.io/badge/security-HMAC%20%2B%20injection%20guard-orange.svg)](src/core/security.py)
@@ -92,7 +92,7 @@ getting.
 | **`ZteC320Adapter.get_onu_signal()`** | ✅ **Real, hardware-validated** | Telnet query + regex parse; returns actual Rx in dBm |
 | **`ZteC320Adapter.list_onus()`** | ✅ **Real, hardware-validated** | Per-ONU `detail-info` queries, hardware serial → CLI-ID cache |
 | **`ZteC320Adapter.list_olts()`** | 🟡 Mocked | Returns one chassis with static counters — real impl would query `show card` / `show gpon olt state` |
-| **`ZteC320Adapter.reboot_onu()`** | 🟡 Mocked | Logs a message and returns `True` — real impl would run `configure terminal` → `interface` → `onu reset` |
+| **`ZteC320Adapter.reboot_onu()`** | 🟡 Mocked | Returns `False` (no-op) when `offline=True` and raises `NotImplementedError` when `offline=False` until SNMP SET is wired |
 | **`CDataAdapter`** | 🟡 Stub | Registry entry exists; methods return minimal mock data |
 | **`/api/v1/olts`** | ✅ Real routing | Calls `get_adapter(...).list_olts()`, not hardcoded fakes — data reflects adapter state |
 | **`/api/v1/onus`** | 🟡 Stub | Router exists but endpoints are placeholders |
@@ -161,7 +161,7 @@ Key principles:
 
 ```bash
 # 1. Clone
-git clone https://github.com/your-username/airing.git
+git clone https://github.com/airing-labs/airing.git
 cd airing
 
 # 2. Configure
@@ -304,7 +304,7 @@ Key principles:
 See [`docs/ADAPTER_DEVELOPMENT.md`](docs/ADAPTER_DEVELOPMENT.md) —
 it's a 6-step recipe (subclass, implement 5 methods, register,
 configure, test, document). Reference implementations in this repo:
-`PatihAdapter` (HTTP CLI bridge) and `ZteC320Adapter` (SNMP).
+`GenericCLIAdapter` (HTTP CLI bridge) and `ZteC320Adapter` (Telnet/CLI + SNMP).
 
 ```python
 # 30-second example
@@ -381,7 +381,7 @@ airing/
 │   │   ├── _telnet.py             # Reusable async Telnet session
 │   │   ├── zte_parsers.py         # Pure CLI-output parsers (testable)
 │   │   ├── zte_c320.py            # ZTE adapter — real Telnet/CLI
-│   │   ├── patih_adapter.py       # PATIH bridge (mock in public release)
+│   │   ├── generic_cli_adapter.py # Generic CLI bridge (mock in public release)
 │   │   └── __init__.py            # ADAPTER_REGISTRY, get_adapter()
 │   └── core/
 │       ├── config.py              # Pydantic Settings + production validator
@@ -415,16 +415,15 @@ airing/
 ## Development
 
 ```bash
-
 # Install with dev deps
 pip install -e ".[dev]"
 
 # Run tests
-pytest -q                          # 51 passing, ~0.3s
+pytest -q
 
 # Lint and format
-ruff check src/ tests/
-black src/ tests/
+ruff check src tests
+black --check src tests
 
 # Run app locally (with auto-reload)
 uvicorn src.main:app --reload --port 8001
@@ -432,25 +431,21 @@ uvicorn src.main:app --reload --port 8001
 # Verify endpoint manually
 curl -s http://localhost:8001/health | python -m json.tool
 curl -s http://localhost:8001/metrics | head
-
 ```
+
 ## Test conventions
 
-- Every test is hermetic. No network, no database. Adapters use
-offline=True by default; mocks patch TelnetSession methods.
+- Every test is hermetic. No network, no database. Adapters use `offline=True` by default; mocks patch `TelnetSession` methods.
+- Fixtures are synthetic. Test data uses Star Wars / Star Trek placeholder values — no real serials, subscriber names, or IPs.
+- `except Exception` is avoided in the adapter layer. Only specific exceptions (`asyncio.TimeoutError`, `ConnectionError`) are caught so code bugs surface immediately instead of being silently swallowed.
 
+## Related Projects (FTTH Suite)
 
-- TDD discipline. Each feature was added with a failing test first,
-then implementation, then green suite.
-
-- Fixtures are synthetic. Test data uses Star Wars / Star Trek
-placeholder values — no real serials, subscriber names, or IPs.
-
-
-- except Exception is banned in the adapter layer. Only specific
-exceptions (asyncio.TimeoutError, ConnectionError) are caught, so
-code bugs surface immediately instead of being silently swallowed.
-
+| Repository | Description |
+|---|---|
+| **[airing-labs/airing-go](https://github.com/airing-labs/airing-go)** | Go-native v2 successor (static binary, Zabbix/LibreNMS/Akvorado enrichment, OLT fleet) |
+| **[airing-labs/fiberdoctor](https://github.com/airing-labs/fiberdoctor)** | Zero-dependency Go OLT CLI diagnostics & optical triage toolkit |
+| **[airing-labs/fiber-route-kml](https://github.com/airing-labs/fiber-route-kml)** | FTTx optical route KML/KMZ generator & 1310/1550 nm link budget tool |
 
 ## License
 

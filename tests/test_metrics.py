@@ -1,5 +1,7 @@
 """Verify /metrics returns Prometheus text format, not JSON-encoded string."""
+
 from fastapi.testclient import TestClient
+
 from src.main import app
 
 client = TestClient(app)
